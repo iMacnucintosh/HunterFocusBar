@@ -13,7 +13,19 @@
 local _, class = UnitClass("player")
 local IAMHUNTER = (class == "HUNTER")  -- tu propia barra solo si eres cazador
 
-local LISO = "Interface\\TargetingFrame\\UI-StatusBar"
+-- Estilos de barra (se eligen en Opciones > AddOns > Hunter Focus Bar):
+--  * flat: textura blanca y plana, color uniforme como el maná normal.
+--  * classic: textura lisa con degradado (efecto 3D).
+local STYLES = {
+    flat    = "Interface\\Buttons\\WHITE8X8",
+    classic = "Interface\\TargetingFrame\\UI-StatusBar",
+}
+local texIds = {}      -- lo que devuelve GetTexture() tras poner cada textura
+
+local function CurrentTex()
+    local style = HunterFocusBarDB and HunterFocusBarDB.style
+    return STYLES[style] or STYLES.flat
+end
 
 local focus = PowerBarColor and PowerBarColor["FOCUS"] or { r = 1, g = 0.5, b = 0.25 }
 local R, G, B = focus.r, focus.g, focus.b    -- naranja del enfoque
@@ -33,11 +45,13 @@ local Paint, PaintCost, HookTexture
 local function PaintRaw(bar)
     local tex = bar:GetStatusBarTexture()
     local cur = tex and (tex.GetAtlas and tex:GetAtlas() or tex:GetTexture())
-    if cur ~= LISO then
+    local want = CurrentTex()
+    if cur ~= want and (texIds[want] == nil or cur ~= texIds[want]) then
         -- A través de la barra, para que conserve anclajes y relleno.
-        bar:SetStatusBarTexture(LISO)
+        bar:SetStatusBarTexture(want)
         HookTexture(bar)
         tex = bar:GetStatusBarTexture()
+        texIds[want] = tex and tex:GetTexture()
     end
     if tex then
         tex:SetDesaturated(false)
@@ -269,7 +283,7 @@ local function MakeOverlay(bar)
     ov:SetFrameLevel(bar:GetFrameLevel())
     if bar.GetOrientation then ov:SetOrientation(bar:GetOrientation()) end
     if bar.GetReverseFill then ov:SetReverseFill(bar:GetReverseFill()) end
-    ov:SetStatusBarTexture(LISO)
+    ov:SetStatusBarTexture(CurrentTex())
     ov:SetStatusBarColor(R, G, B)
     -- Mismas máscaras (bordes redondeados) que el relleno original.
     local src, dst = bar:GetStatusBarTexture(), ov:GetStatusBarTexture()
@@ -337,4 +351,95 @@ fo:RegisterEvent("UNIT_DISPLAYPOWER")
 fo:SetScript("OnEvent", function()
     -- Primero dejamos que el juego actualice sus marcos.
     C_Timer.After(0, function() pcall(UpdateOthers) end)
+end)
+
+---------------------------------------------------------------------------
+-- Ajustes: Opciones > AddOns > Hunter Focus Bar
+---------------------------------------------------------------------------
+local ES = (GetLocale() == "esES" or GetLocale() == "esMX")
+local L = ES and {
+    desc    = "Elige el aspecto de la barra de enfoque.",
+    flat    = "Plano",
+    flatD   = "Color uniforme, como la barra de maná normal.",
+    classic = "Clásico",
+    classicD = "Con degradado (efecto 3D).",
+} or {
+    desc    = "Choose how the Focus bar looks.",
+    flat    = "Flat",
+    flatD   = "Solid colour, like the regular mana bar.",
+    classic = "Classic",
+    classicD = "Gradient shading (3D look).",
+}
+
+local function ApplyStyle()
+    for _, bar in ipairs(bars) do Paint(bar) end
+    for _, o in pairs(others) do
+        o.ov:SetStatusBarTexture(CurrentTex())
+        o.ov:SetStatusBarColor(R, G, B)
+    end
+end
+
+local panel = CreateFrame("Frame")
+panel.name = "Hunter Focus Bar"
+
+local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+title:SetPoint("TOPLEFT", 16, -16)
+title:SetText("Hunter Focus Bar")
+
+local sub = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
+sub:SetText(L.desc)
+
+local buttons = {}
+local function Refresh()
+    local cur = (HunterFocusBarDB and HunterFocusBarDB.style) or "flat"
+    for key, b in pairs(buttons) do b:SetChecked(key == cur) end
+end
+
+local function AddOption(key, label, desc, y)
+    local b = CreateFrame("CheckButton", nil, panel, "UIRadioButtonTemplate")
+    b:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, y)
+    local text = b:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    text:SetPoint("LEFT", b, "RIGHT", 4, 0)
+    text:SetText(label)
+    local d = panel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    d:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -2)
+    d:SetText(desc)
+    -- Muestra del estilo.
+    local sample = CreateFrame("StatusBar", nil, panel)
+    sample:SetSize(160, 12)
+    sample:SetPoint("LEFT", b, "LEFT", 260, -6)
+    sample:SetStatusBarTexture(STYLES[key])
+    sample:SetStatusBarColor(R, G, B)
+    sample:SetMinMaxValues(0, 1)
+    sample:SetValue(0.7)
+    local bg = sample:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(0, 0, 0, 0.6)
+    b:SetScript("OnClick", function()
+        HunterFocusBarDB.style = key
+        Refresh()
+        ApplyStyle()
+    end)
+    buttons[key] = b
+end
+
+AddOption("flat", L.flat, L.flatD, -20)
+AddOption("classic", L.classic, L.classicD, -60)
+panel:SetScript("OnShow", Refresh)
+
+if Settings and Settings.RegisterCanvasLayoutCategory then
+    local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
+    Settings.RegisterAddOnCategory(category)
+elseif InterfaceOptions_AddCategory then
+    InterfaceOptions_AddCategory(panel)
+end
+
+local fdb = CreateFrame("Frame")
+fdb:RegisterEvent("ADDON_LOADED")
+fdb:SetScript("OnEvent", function(self, _, name)
+    if name ~= "HunterFocusBar" then return end
+    HunterFocusBarDB = HunterFocusBarDB or {}
+    if not STYLES[HunterFocusBarDB.style] then HunterFocusBarDB.style = "flat" end
+    self:UnregisterEvent("ADDON_LOADED")
 end)

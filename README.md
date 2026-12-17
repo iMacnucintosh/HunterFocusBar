@@ -10,7 +10,8 @@ A **WoW Forever** addon that makes hunter mana look like **Focus**: an orange ba
 
 - **Your bar (on a hunter):** the player frame mana bar turns orange, and the cost of the spell you are casting is shown in light orange.
 - **Other hunters:** on the target, target-of-target, focus, party and raid frames, any hunter player's mana is shown in orange (even when you play another class).
-- Nothing to configure: no commands, no options, no chat messages. Install it and it just works.
+- Two bar styles, **Flat** (default, solid colour like the regular mana bar) and **Classic** (gradient, 3D look), under *Options > AddOns > Hunter Focus Bar*.
+- No commands and no chat messages. Install it and it just works.
 
 ## Installation
 
@@ -30,7 +31,8 @@ Addon para **WoW Forever** que hace que el maná de los cazadores se vea como **
 
 - **Tu barra (si eres cazador):** la barra de maná del marco de jugador pasa a naranja, y el coste del hechizo que estás lanzando se ve en naranja claro.
 - **Otros cazadores:** en los marcos de objetivo, objetivo del objetivo, foco, grupo y banda, el maná de cualquier jugador cazador se muestra en naranja (también si juegas con otra clase).
-- Nada que configurar: sin comandos, sin opciones y sin mensajes en el chat. Lo instalas y funciona.
+- Dos estilos de barra, **Plano** (por defecto, color uniforme como el maná normal) y **Clásico** (degradado, efecto 3D), en *Opciones > AddOns > Hunter Focus Bar*.
+- Sin comandos ni mensajes en el chat. Lo instalas y funciona.
 
 ### Instalación
 
